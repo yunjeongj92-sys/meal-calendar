@@ -58,24 +58,32 @@ function parseList(html) {
   return { items, total };
 }
 
-async function fetchPage(page) {
-  const r = await fetch(LIST, {
-    method: "POST",
-    headers: { ...HEADERS, "Content-Type": "application/x-www-form-urlencoded", Referer: LIST },
-    body: new URLSearchParams({ currPage: String(page), listCo: "54", mi: "186606", bbsId: "161809" }).toString(),
-  });
-  if (!r.ok) throw new Error("게시판 응답 오류 " + r.status);
-  return r.text();
+async function fetchPage(page, method = "GET") {
+  const q = new URLSearchParams({ currPage: String(page), listCo: "54" }).toString();
+  const r = method === "GET"
+    ? await fetch(LIST + "&" + q, { headers: { ...HEADERS, Referer: LIST } })
+    : await fetch(LIST, {
+        method: "POST",
+        headers: { ...HEADERS, "Content-Type": "application/x-www-form-urlencoded", Referer: LIST },
+        body: q + "&mi=186606&bbsId=161809",
+      });
+  const html = await r.text();
+  if (!r.ok) throw new Error(`게시판 응답 오류 ${r.status} (${method})`);
+  return html;
 }
 
 async function buildIndex(maxPages = 14) {
-  const first = parseList(await fetchPage(1));
-  if (!first.items.length) throw new Error("게시판에서 글을 찾지 못했어요(페이지 구조 변경 가능성)");
+  let method = "GET", html = await fetchPage(1, "GET"), first = parseList(html);
+  if (!first.items.length) { method = "POST"; html = await fetchPage(1, "POST"); first = parseList(html); }
+  if (!first.items.length) {
+    const snip = html.replace(/\s+/g, " ").slice(0, 200);
+    throw new Error(`게시판에서 글을 찾지 못했어요. 응답 길이 ${html.length}자, 앞부분: ${snip}`);
+  }
   const last = Math.min(first.total, maxPages);
   let all = first.items;
   for (let p = 2; p <= last; p += 4) {
     const batch = [];
-    for (let q = p; q < p + 4 && q <= last; q++) batch.push(fetchPage(q).then(h => parseList(h).items));
+    for (let q = p; q < p + 4 && q <= last; q++) batch.push(fetchPage(q, method).then(h => parseList(h).items));
     (await Promise.all(batch)).forEach(a => (all = all.concat(a)));
   }
   const dates = {};
