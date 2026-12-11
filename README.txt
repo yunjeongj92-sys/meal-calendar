@@ -11,3 +11,9 @@ index.html      달력 화면
 api/meals.js    게시판 목록 → {날짜: [글번호, 썸네일]} (Upstash에 1시간 캐시)
 api/meal.js     글 1개 → 사진 주소 전체 (Upstash에 1일 캐시)
 api/_lib.js     게시판 읽기·파싱·캐시 공용 코드
+
+[월별 식단표·급식소식지 (monthly 폴더)]
+- 접속 주소: 배포주소/monthly/
+- 매달 monthly/data.json 에 새 달을 추가합니다. 학교 자료실에서 식단표·급식소식지의
+  다운로드 주소(…nttFileDownload.do?fileKey=…)를 복사해서 붙여 넣으면 됩니다.
+- api/preview.js: 미리보기 버튼을 누르면 학교 문서뷰어로 연결(실패하면 내려받기 링크로 이동).
